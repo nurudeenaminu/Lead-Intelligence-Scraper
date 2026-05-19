@@ -341,6 +341,13 @@ async def _run_enrichment(df: pd.DataFrame) -> pd.DataFrame:
     Returns:
         Original DataFrame with enrichment columns appended.
     """
+    enrichment_columns = [
+        "meta_description",
+        "page_title",
+        "services_snippet",
+        "enrichment_status",
+    ]
+
     results = [None] * len(df)
     semaphore = asyncio.Semaphore(MAX_CONCURRENCY)
 
@@ -372,7 +379,7 @@ async def _run_enrichment(df: pd.DataFrame) -> pd.DataFrame:
     ] if c in df.columns]
     df = df.drop(columns=cols_to_drop)
 
-    enrichment_df = pd.DataFrame(results)
+    enrichment_df = pd.DataFrame(results, columns=enrichment_columns)
     return pd.concat([df.reset_index(drop=True), enrichment_df], axis=1)
 
 # ── Main Pipeline Function ────────────────────────────────────────────────────
