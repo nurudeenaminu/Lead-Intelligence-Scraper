@@ -172,25 +172,30 @@ def _apply_formatting(sheet: gspread.Worksheet, num_rows: int) -> None:
     score_label_col_index = EXPORT_COLUMNS.index("score_label")
     score_label_col_letter = chr(ord("A") + score_label_col_index)
 
-    rule = ConditionalFormatRule(
-        ranges=[GridRange.from_a1_range(f"A2:{chr(ord('A') + len(EXPORT_COLUMNS) - 1)}{num_rows + 1}", sheet)],
-        booleanRule=BooleanRule(
-            condition=BooleanCondition(
-                "TEXT_EQ",
-                [f"${score_label_col_letter}2"],
-            ),
-            format=CellFormat(
-                backgroundColor=Color(0.902, 0.957, 0.902),  # #e6f4e6
-            ),
-        ),
-    )
-
-    # Fetch existing rules, append ours, then save back
+    # Only apply row-range conditional formatting when data rows exist.
+    # With zero data rows, A2:* range becomes invalid (e.g. A2:M1).
     rules = get_conditional_format_rules(sheet)
     rules.clear()
-    rules.append(rule)
+
+    if num_rows > 0:
+        rule = ConditionalFormatRule(
+            ranges=[GridRange.from_a1_range(f"A2:{chr(ord('A') + len(EXPORT_COLUMNS) - 1)}{num_rows + 1}", sheet)],
+            booleanRule=BooleanRule(
+                condition=BooleanCondition(
+                    "TEXT_EQ",
+                    [f"${score_label_col_letter}2"],
+                ),
+                format=CellFormat(
+                    backgroundColor=Color(0.902, 0.957, 0.902),  # #e6f4e6
+                ),
+            ),
+        )
+        rules.append(rule)
+        logger.info("Applied High Priority conditional formatting")
+    else:
+        logger.info("No data rows present - skipped row-level conditional formatting")
+
     rules.save()
-    logger.info("Applied High Priority conditional formatting")
 
     # ── Auto-resize all columns ───────────────────────────────────────────────
     body = {
